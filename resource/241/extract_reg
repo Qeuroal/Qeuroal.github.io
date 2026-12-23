@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""将指定 Windows BLE 配对注册表文件的全部字段转换为 BlueZ 片段。"""
+"""将 Windows BLE 配对注册表文件或 macOS XML plist 的密钥字段转换为 BlueZ 片段。"""
 
 from pathlib import Path
+from xml.parsers.expat import ExpatError
 import argparse
 import os
+import plistlib
 import re
 import sys
 
@@ -81,6 +83,48 @@ def parse_value(raw):
   raise ValueError("Unsupported registry value type or format")
 
 
+def plist_data(container, name, size=None):
+  if not isinstance(container, dict):
+    raise ValueError("XML plist 缺少对应字典")
+  if name not in container:
+    raise ValueError(f"XML plist 缺少字段：{name}")
+  value = container[name]
+  if not isinstance(value, bytes):
+    raise ValueError(f"XML plist 字段不是 data 类型：{name}")
+  if size is not None and len(value) != size:
+    raise ValueError(
+      f"XML plist 字段 {name} 长度应为 {size} 字节，实际为 {len(value)} 字节"
+    )
+  return value
+
+
+def extract_plist(text):
+  try:
+    data = plistlib.loads(text.encode("utf-8"))
+  except (ExpatError, plistlib.InvalidFileException) as error:
+    raise ValueError(f"XML plist 解析失败：{error}") from error
+
+  if not isinstance(data, dict):
+    raise ValueError("XML plist 根节点必须是 dict")
+  remote = data.get("Remote Encryption")
+  if not isinstance(remote, dict):
+    raise ValueError("XML plist 缺少 Remote Encryption 字典")
+
+  return {
+    "IRK": ("hex()", plist_data(data, "Remote IRK", 16)),
+    "LTK": ("hex()", plist_data(remote, "Long-term Key", 16)),
+    "KeyLength": (
+      "dword",
+      int.from_bytes(plist_data(remote, "Long-term Key Length"), "little"),
+    ),
+    "EDIV": (
+      "dword",
+      int.from_bytes(plist_data(remote, "Encrypted Diversifier", 2), "little"),
+    ),
+    "ERand": ("hex(b)", plist_data(remote, "Random Number", 8)),
+  }
+
+
 def extract_device(text):
   section = None
   current_target = False
@@ -137,11 +181,21 @@ def get_dword(values, name):
 
 
 def convert(text):
-  section, source = extract_device(text)
+  stripped = text.lstrip()
+  if stripped.startswith(("<?xml", "<plist")):
+    section = None
+    source = extract_plist(text)
+  else:
+    section, source = extract_device(text)
   values = {name.casefold(): value for name, value in source.items()}
-  adapter, device = section.rsplit("\\", 2)[-2:]
-  adapter_address = ":".join(adapter[i:i + 2] for i in range(0, 12, 2)).upper()
-  device_address = ":".join(device[i:i + 2] for i in range(0, 12, 2)).upper()
+
+  if section is not None:
+    adapter, device = section.rsplit("\\", 2)[-2:]
+    adapter_address = ":".join(adapter[i:i + 2] for i in range(0, 12, 2)).upper()
+    device_address = ":".join(device[i:i + 2] for i in range(0, 12, 2)).upper()
+  else:
+    adapter_address = None
+    device_address = None
 
   ltk = get_bytes(values, "LTK", 16).hex().upper()
   irk = get_bytes(values, "IRK", 16).hex().upper()
@@ -152,22 +206,22 @@ def convert(text):
     raise ValueError("KeyLength 或 EDIV 超出有效范围")
 
   address_type = None
-  if "address" in values:
-    address = int.from_bytes(get_bytes(values, "Address", 8), "little")
-    if address != int(device, 16):
-      raise ValueError("Address 与注册表设备区段地址不一致")
-  if "addresstype" in values:
-    address_type = get_dword(values, "AddressType")
-    if address_type not in (0, 1):
-      raise ValueError("AddressType 必须为 0 或 1")
-    if address_type == 1 and int(device[:2], 16) & 0xC0 != 0xC0:
-      raise ValueError("随机身份地址不是 static 地址")
+  if section is not None:
+    if "address" in values:
+      address = int.from_bytes(get_bytes(values, "Address", 8), "little")
+      if address != int(device, 16):
+        raise ValueError("Address 与注册表设备区段地址不一致")
+    if "addresstype" in values:
+      address_type = get_dword(values, "AddressType")
+      if address_type not in (0, 1):
+        raise ValueError("AddressType 必须为 0 或 1")
+      if address_type == 1 and int(device[:2], 16) & 0xC0 != 0xC0:
+        raise ValueError("随机身份地址不是 static 地址")
 
-  lines = [
-    f"# Adapter={adapter_address}",
-    f"# Device={device_address}",
-    "# All source fields, converted:",
-  ]
+  lines = []
+  if adapter_address is not None:
+    lines.extend([f"# Adapter={adapter_address}", f"# Device={device_address}"])
+  lines.append("# All source fields, converted:")
   for name, (kind, value) in source.items():
     if name.casefold() == "address":
       value = device_address
@@ -199,7 +253,7 @@ def convert(text):
 
 def main():
   parser = argparse.ArgumentParser(description=__doc__)
-  parser.add_argument("reg_file", type=Path, help="要转换的 .reg 文件")
+  parser.add_argument("reg_file", type=Path, help="要转换的 .reg 或 XML plist 文件")
   args = parser.parse_args()
   try:
     output, count = convert(read_reg_file(args.reg_file))
