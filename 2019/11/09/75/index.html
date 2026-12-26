@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#222" media="(prefers-color-scheme: dark)"><meta name="generator" content="Hexo 8.1.2">
+
+  <link rel="apple-touch-icon" sizes="180x180" href="/images/avatar.jpg">
+  <link rel="icon" type="image/png" sizes="32x32" href="/images/favicon.png">
+  <link rel="icon" type="image/png" sizes="16x16" href="/images/favicon.png">
+
+<link rel="stylesheet" href="/css/main.css">
+
+
+
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/7.0.0/css/all.min.css" integrity="sha256-VHqXKFhhMxcpubYf9xiWdCiojEbY9NexQ4jh8AxbvcM=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/animate.css/3.1.1/animate.min.css" integrity="sha256-PR7ttpcvz8qrF57fur/yAx1qXMFJeJFiA6pSzWi0OIE=" crossorigin="anonymous">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.css" integrity="sha256-mdaMxrItEW6hMIVJJNPKuX0B7KCSJQVEv3mVY4N2we4=" crossorigin="anonymous">
+
+<script class="next-config" data-name="main" type="application/json">{"hostname":"qeuroal.github.io","root":"/","images":"/images","scheme":"Pisces","darkmode":true,"version":"8.29.0","exturl":false,"sidebar":{"position":"left","width_expanded":320,"width_dual_column":240,"display":"post","padding":18,"offset":12},"hljswrap":true,"codeblock":{"theme":{"light":"atom-one-light","dark":"stackoverflow-dark"},"prism":{"light":"prism","dark":"prism-dark"},"copy_button":{"enable":true,"style":null},"fold":{"enable":true,"height":500},"language":false},"bookmark":{"enable":false,"color":"#222","save":"auto"},"mediumzoom":false,"pangu":true,"comments":{"style":"tabs","active":null,"storage":true,"lazyload":false,"nav":null},"stickytabs":false,"motion":{"enable":true,"async":false,"duration":200,"transition":{"menu_item":"fadeInDown","post_block":"fadeIn","post_header":"fadeInDown","post_body":"fadeInDown","coll_header":"fadeInLeft","sidebar":"fadeInUp"}},"i18n":{"placeholder":"搜索...","empty":"没有找到任何搜索结果：${query}","hits_time":"找到 ${hits} 个搜索结果（用时 ${time} 毫秒）","hits":"找到 ${hits} 个搜索结果"},"path":"/search.json","localsearch":{"enable":true,"top_n_per_article":1,"unescape":false,"preload":false}}</script><script src="/js/config.js" defer></script>
+
+    <meta name="description" content="以只保留一个 Python 工具目录为例, 介绍 .gitignore 的路径匹配、递归豁免、规则顺序和排查方法.">
+<meta property="og:type" content="article">
+<meta property="og:title" content="75. .gitignore 文件用法">
+<meta property="og:url" content="https://qeuroal.github.io/2019/11/09/75/index.html">
+<meta property="og:site_name" content="Qeuroal&#39;s Blog">
+<meta property="og:description" content="以只保留一个 Python 工具目录为例, 介绍 .gitignore 的路径匹配、递归豁免、规则顺序和排查方法.">
+<meta property="og:locale" content="zh_CN">
+<meta property="article:published_time" content="2019-11-08T20:00:00.000Z">
+<meta property="article:modified_time" content="2026-12-25T05:13:37.527Z">
+<meta property="article:author" content="Qeuroal">
+<meta property="article:tag" content="git">
+<meta name="twitter:card" content="summary">
+
+
+<link rel="canonical" href="https://qeuroal.github.io/2019/11/09/75/">
+
+
+<script class="next-config" data-name="page" type="application/json">{"sidebar":"","isHome":false,"isPost":true,"lang":"zh-CN","comments":true,"permalink":"https://qeuroal.github.io/2019/11/09/75/","path":"2019/11/09/75/","title":"75. .gitignore 文件用法"}</script>
+
+<script class="next-config" data-name="calendar" type="application/json">""</script>
+<title>75. .gitignore 文件用法 | Qeuroal's Blog</title>
+  
+
+
+
+
+
+
+
+
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fancyapps-ui/6.1.14/fancybox/fancybox.umd.js" integrity="sha256-QnJV4HT5r8i89ovZGRD86iynZqHerEbT2xt69vDM36I=" crossorigin="anonymous" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pangu/7.2.1/pangu.umd.js" integrity="sha256-kRsxecBnwG6mULFPe2E6UKnNm8XfDOuDwCOprjLZuX8=" crossorigin="anonymous" defer></script>
+<script src="/js/utils.js" defer></script><script src="/js/motion.js" defer></script><script src="/js/sidebar.js" defer></script><script src="/js/next-boot.js" defer></script>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/hexo-generator-searchdb/1.5.0/search.js" integrity="sha256-xFC6PJ82SL9b3WkGjFavNiA9gm5z6UBxWPiu4CYjptg=" crossorigin="anonymous" defer></script>
+<script src="/js/third-party/search/local-search.js" defer></script>
+
+
+
+
+  <script src="/js/third-party/fancybox.js" defer></script>
+
+
+
+  
+
+
+
+
+  
+
+  <script class="next-config" data-name="enableMath" type="application/json">true</script><script class="next-config" data-name="mathjax" type="application/json">{"enable":true,"tags":"none","display_overflow":"scroll","js":{"url":"https://cdnjs.cloudflare.com/ajax/libs/mathjax/4.1.3/tex-mml-chtml.js","integrity":"sha256-ihPtDDm7pTmSF9ViEsItlvsrBTsNkz0MOXMchzOwCQw="}}</script>
+<script src="/js/third-party/math/mathjax.js" defer></script>
+
+
+
+  <noscript>
+    <link rel="stylesheet" href="/css/noscript.css">
+  </noscript>
+</head>
+
+<body itemscope itemtype="http://schema.org/WebPage" class="use-motion">
+  <div class="headband"></div>
+
+  <main class="main">
+    <div class="column">
+      <header class="header" itemscope itemtype="http://schema.org/WPHeader"><div class="site-brand-container">
+  <div class="site-nav-toggle">
+    <div class="toggle" aria-label="切换导航栏" role="button">
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+        <span class="toggle-line"></span>
+    </div>
+  </div>
+
+  <div class="site-meta">
+
+    <a href="/" class="brand" rel="start">
+      <i class="logo-line"></i>
+      <p class="site-title">Qeuroal's Blog</p>
+      <i class="logo-line"></i>
+    </a>
+      <p class="site-subtitle" itemprop="description">静幽正治</p>
+  </div>
+
+  <div class="site-nav-right">
+    <div class="toggle popup-trigger" aria-label="搜索" role="button">
+        <i class="fa fa-search fa-fw fa-lg"></i>
+    </div>
+  </div>
+</div>
+
+
+
+<nav class="site-nav">
+  <ul class="main-menu menu"><li class="menu-item menu-item-home"><a href="/" rel="section"><i class="fa fa-home fa-fw"></i>首页</a></li><li class="menu-item menu-item-about"><a href="/about/" rel="section"><i class="fa fa-user fa-fw"></i>关于</a></li><li class="menu-item menu-item-tags"><a href="/tags/" rel="section"><i class="fa fa-tags fa-fw"></i>标签</a></li><li class="menu-item menu-item-categories"><a href="/categories/" rel="section"><i class="fa fa-th fa-fw"></i>分类</a></li><li class="menu-item menu-item-archives"><a href="/archives/" rel="section"><i class="fa fa-archive fa-fw"></i>归档</a></li>
+      <li class="menu-item menu-item-search">
+        <a role="button" class="popup-trigger"><i class="fa fa-search fa-fw"></i>搜索
+        </a>
+      </li>
+  </ul>
+</nav>
+
+
+
+  <div class="search-pop-overlay">
+    <div class="popup search-popup">
+      <div class="search-header">
+        <span class="search-icon">
+          <i class="fa fa-search"></i>
+        </span>
+        <div class="search-input-container">
+          <input autocomplete="off" autocapitalize="off" maxlength="80"
+                placeholder="搜索..." spellcheck="false"
+                type="search" class="search-input">
+        </div>
+        <span class="popup-btn-close" role="button">
+          <i class="fa fa-times-circle"></i>
+        </span>
+      </div>
+      <div class="search-result-container">
+        <div class="search-result-icon">
+          <i class="fa fa-spinner fa-pulse fa-5x"></i>
+        </div>
+      </div>
+    </div>
+  </div>
+
+</header>
+        
+  
+  <aside class="sidebar">
+
+    <div class="sidebar-inner sidebar-nav-active sidebar-toc-active">
+      <ul class="sidebar-nav">
+        <li class="sidebar-nav-toc">
+          文章目录
+        </li>
+        <li class="sidebar-nav-overview">
+          站点概览
+        </li>
+      </ul>
+
+      <div class="sidebar-panel-container">
+        <!--noindex-->
+        <div class="post-toc-wrap sidebar-panel">
+            <div class="post-toc animated"><ol class="nav"><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%AA%E6%83%B3%E4%BF%9D%E7%95%99%E4%B8%80%E4%B8%AA%E5%AD%90%E7%9B%AE%E5%BD%95-%E6%80%8E%E4%B9%88%E5%86%99"><span class="nav-number">1.</span> <span class="nav-text">只想保留一个子目录, 怎么写?</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%B7%AF%E5%BE%84%E5%8C%B9%E9%85%8D"><span class="nav-number">2.</span> <span class="nav-text">路径匹配</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%BC%80%E5%A4%B4%E5%92%8C%E7%BB%93%E5%B0%BE%E7%9A%84-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB"><span class="nav-number">2.1.</span> <span class="nav-text">开头和结尾的 &#x2F; 有什么区别?</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%92%8C-%E6%9C%89%E4%BB%80%E4%B9%88%E5%8C%BA%E5%88%AB"><span class="nav-number">2.2.</span> <span class="nav-text">* 和 ** 有什么区别?</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E4%B8%BA%E4%BB%80%E4%B9%88%E6%9C%89%E6%97%B6%E5%8F%AA%E5%86%99%E4%B8%80%E6%9D%A1%E7%9B%AE%E5%BD%95%E8%B1%81%E5%85%8D%E5%B0%B1%E5%A4%9F%E4%BA%86"><span class="nav-number">2.3.</span> <span class="nav-text">为什么有时只写一条目录豁免就够了?</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E8%A7%84%E5%88%99%E9%A1%BA%E5%BA%8F"><span class="nav-number">3.</span> <span class="nav-text">规则顺序</span></a></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E6%80%8E%E4%B9%88%E7%9F%A5%E9%81%93%E5%93%AA%E6%9D%A1%E8%A7%84%E5%88%99%E7%94%9F%E6%95%88%E4%BA%86"><span class="nav-number">4.</span> <span class="nav-text">怎么知道哪条规则生效了?</span></a><ol class="nav-child"><li class="nav-item nav-level-3"><a class="nav-link" href="#git-check-ignore"><span class="nav-number">4.1.</span> <span class="nav-text">git check-ignore</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#git-status"><span class="nav-number">4.2.</span> <span class="nav-text">git status</span></a></li><li class="nav-item nav-level-3"><a class="nav-link" href="#%E5%B7%B2%E7%BB%8F%E5%86%99%E4%BA%86%E5%BF%BD%E7%95%A5%E8%A7%84%E5%88%99-%E4%B8%BA%E4%BB%80%E4%B9%88%E6%96%87%E4%BB%B6%E4%BF%AE%E6%94%B9%E5%90%8E%E4%BB%8D%E7%84%B6%E5%87%BA%E7%8E%B0"><span class="nav-number">4.3.</span> <span class="nav-text">已经写了忽略规则, 为什么文件修改后仍然出现?</span></a></li></ol></li><li class="nav-item nav-level-2"><a class="nav-link" href="#%E5%8F%82%E8%80%83"><span class="nav-number">5.</span> <span class="nav-text">参考</span></a></li></ol></div>
+        </div>
+        <!--/noindex-->
+
+        <div class="site-overview-wrap sidebar-panel">
+          <div class="site-author animated" itemprop="author" itemscope itemtype="http://schema.org/Person">
+    <img class="site-author-image" itemprop="image" alt="Qeuroal"
+      src="/images/avatar.png">
+  <p class="site-author-name" itemprop="name">Qeuroal</p>
+  <div class="site-description" itemprop="description">大人者，不失其赤子之心</div>
+</div>
+<div class="site-state-wrap animated">
+  <nav class="site-state">
+      <div class="site-state-item site-state-posts">
+        <a href="/archives/">
+          <span class="site-state-item-count">201</span>
+          <span class="site-state-item-name">日志</span>
+        </a>
+      </div>
+      <div class="site-state-item site-state-categories">
+          <a href="/categories/">
+        <span class="site-state-item-count">27</span>
+        <span class="site-state-item-name">分类</span></a>
+      </div>
+      <div class="site-state-item site-state-tags">
+          <a href="/tags/">
+        <span class="site-state-item-count">50</span>
+        <span class="site-state-item-name">标签</span></a>
+      </div>
+  </nav>
+</div>
+  <div class="links-of-author animated">
+      <span class="links-of-author-item">
+        <a href="https://github.com/Qeuroal" title="GitHub → https:&#x2F;&#x2F;github.com&#x2F;Qeuroal" rel="noopener me" target="_blank"><i class="fab fa-github fa-fw"></i>GitHub</a>
+      </span>
+  </div>
+
+        </div>
+      </div>
+    </div>
+
+    
+  </aside>
+
+
+    </div>
+
+    <div class="main-inner post posts-expand">
+
+
+  
+
+
+<div class="post-block">
+  
+  
+
+  <article itemscope itemtype="http://schema.org/Article" class="post-content" lang="zh-CN">
+    <link itemprop="mainEntityOfPage" href="https://qeuroal.github.io/2019/11/09/75/">
+
+    <span hidden itemprop="author" itemscope itemtype="http://schema.org/Person">
+      <meta itemprop="image" content="/images/avatar.png">
+      <meta itemprop="name" content="Qeuroal">
+    </span>
+
+    <span hidden itemprop="publisher" itemscope itemtype="http://schema.org/Organization">
+      <meta itemprop="name" content="Qeuroal's Blog">
+      <meta itemprop="description" content="大人者，不失其赤子之心">
+    </span>
+
+    <span hidden itemprop="post" itemscope itemtype="http://schema.org/CreativeWork">
+      <meta itemprop="name" content="75. .gitignore 文件用法 | Qeuroal's Blog">
+      <meta itemprop="description" content="以只保留一个 Python 工具目录为例, 介绍 .gitignore 的路径匹配、递归豁免、规则顺序和排查方法.">
+    </span>
+      <header class="post-header">
+        <h1 class="post-title" itemprop="name headline">
+          75. .gitignore 文件用法
+        </h1>
+
+        <div class="post-meta-container">
+          <div class="post-meta">
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar"></i>
+      </span>
+      <span class="post-meta-item-text">发表于</span>
+
+      <time title="创建时间：2019-11-09 04:00:00" itemprop="dateCreated datePublished" datetime="2019-11-09T04:00:00+08:00">2019-11-09</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-calendar-check"></i>
+      </span>
+      <span class="post-meta-item-text">更新于</span>
+      <time title="修改时间：2026-12-25 13:13:37" itemprop="dateModified" datetime="2026-12-25T13:13:37+08:00">2026-12-25</time>
+    </span>
+    <span class="post-meta-item">
+      <span class="post-meta-item-icon">
+        <i class="far fa-folder"></i>
+      </span>
+      <span class="post-meta-item-text">分类于</span>
+        <span itemprop="about" itemscope itemtype="http://schema.org/Thing">
+          <a href="/categories/git/" itemprop="url" rel="index"><span itemprop="name">git</span></a>
+        </span>
+    </span>
+
+  
+</div>
+
+            <div class="post-description">以只保留一个 Python 工具目录为例, 介绍 .gitignore 的路径匹配、递归豁免、规则顺序和排查方法.</div>
+        </div>
+      </header>
+
+    
+    
+    
+    <div class="post-body" itemprop="articleBody"><h2 id="只想保留一个子目录-怎么写"><a href="#只想保留一个子目录-怎么写" class="headerlink" title="只想保留一个子目录, 怎么写?"></a>只想保留一个子目录, 怎么写?</h2><p>假设 <code>workspace/</code> 下有一份报告和两个 Python 工具. 我们只想让 Git 跟踪 <code>tool_a</code> 的源码和当前目录的 <code>.gitignore</code>, 其余文件及 Python 生成的 <code>__pycache__</code> 都保留在本地.</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br><span class="line">10</span><br><span class="line">11</span><br><span class="line">12</span><br><span class="line">13</span><br></pre></td><td class="code"><pre><span class="line">workspace/</span><br><span class="line">├── .gitignore</span><br><span class="line">├── reports/</span><br><span class="line">│   └── result.md</span><br><span class="line">└── tools/</span><br><span class="line">    ├── tool_b/</span><br><span class="line">    │   └── main.py</span><br><span class="line">    └── tool_a/</span><br><span class="line">        ├── main.py</span><br><span class="line">        ├── utils/</span><br><span class="line">        │   └── helpers.py</span><br><span class="line">        └── __pycache__/</span><br><span class="line">            └── main.pyc</span><br></pre></td></tr></table></figure>
+
+<p>我把规则直接写在 <code>workspace/.gitignore</code> 中, 方便以后在这个目录里单独管理.</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">*</span><br><span class="line">!/.gitignore</span><br><span class="line">!/tools/</span><br><span class="line">!/tools/tool_a/</span><br><span class="line">!/tools/tool_a/**</span><br><span class="line">__pycache__/</span><br></pre></td></tr></table></figure>
+
+<p><strong>有个前提容易忽略.</strong> 如果上一级的 <code>.gitignore</code> 已经用 <code>/workspace/</code> 忽略了整个目录, 先去掉这条规则. Git 跳过这个目录后, 也就读不到里面的 <code>.gitignore</code> 了.</p>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>作用</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>*</code></td>
+<td>默认忽略各层级的文件和目录</td>
+</tr>
+<tr>
+<td><code>!/.gitignore</code></td>
+<td>允许 Git 跟踪当前这份规则文件</td>
+</tr>
+<tr>
+<td><code>!/tools/</code></td>
+<td>允许 Git 进入 <code>tools/</code></td>
+</tr>
+<tr>
+<td><code>!/tools/tool_a/</code></td>
+<td>允许 Git 继续进入 <code>tool_a/</code></td>
+</tr>
+<tr>
+<td><code>!/tools/tool_a/**</code></td>
+<td>放行该目录下所有层级的文件和子目录</td>
+</tr>
+<tr>
+<td><code>__pycache__/</code></td>
+<td>再排除任意层级的 Python 缓存目录</td>
+</tr>
+</tbody></table>
+<p>这里的 <code>!</code> 表示取消忽略. 文件被放行后, 还需要自己决定是否执行 <code>git add</code>.</p>
+<h2 id="路径匹配"><a href="#路径匹配" class="headerlink" title="路径匹配"></a>路径匹配</h2><h3 id="开头和结尾的-有什么区别"><a href="#开头和结尾的-有什么区别" class="headerlink" title="开头和结尾的 &#x2F; 有什么区别?"></a>开头和结尾的 &#x2F; 有什么区别?</h3><p>先看 <code>/</code> 在什么位置. 下面的规则都写在 <code>workspace/.gitignore</code> 中.</p>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th>匹配范围</th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>cache</code></td>
+<td>任意层级名为 <code>cache</code> 的文件或目录</td>
+</tr>
+<tr>
+<td><code>/cache</code></td>
+<td>只匹配 <code>workspace/cache</code>, 可以是文件或目录</td>
+</tr>
+<tr>
+<td><code>cache/</code></td>
+<td>任意层级名为 <code>cache</code> 的目录</td>
+</tr>
+<tr>
+<td><code>/cache/</code></td>
+<td>只匹配 <code>workspace/cache/</code> 这个目录</td>
+</tr>
+</tbody></table>
+<p>开头的 <code>/</code> 把路径起点固定在<strong>这份 .gitignore 所在的目录</strong>. 结尾的 <code>/</code> 限定只匹配目录.</p>
+<p>如果规则中间已经有了 <code>/</code>, 路径起点也就确定了. 例如 <code>tools/tool_a/</code> 和 <code>/tools/tool_a/</code> 在这里效果相同.</p>
+<p>同理, <code>!.gitignore</code> 可以放行各个可访问目录中的同名文件, <code>!/.gitignore</code> 只放行当前这一份.</p>
+<h3 id="和-有什么区别"><a href="#和-有什么区别" class="headerlink" title="* 和 ** 有什么区别?"></a>* 和 ** 有什么区别?</h3><p><code>*</code> 可以匹配任意长度的字符, 但不能跨过路径分隔符 <code>/</code>. 单独一行的 <code>*</code> 没有限定路径, Git 会在每个能进入的目录里用它匹配文件名和目录名.</p>
+<p><code>**</code> 放在路径中的特定位置, 可以跨越目录层级. 以工具目录里的两个 Python 文件为例.</p>
+<table>
+<thead>
+<tr>
+<th>规则</th>
+<th><code>tools/tool_a/main.py</code></th>
+<th><code>tools/tool_a/utils/helpers.py</code></th>
+</tr>
+</thead>
+<tbody><tr>
+<td><code>*.py</code></td>
+<td>匹配</td>
+<td>匹配</td>
+</tr>
+<tr>
+<td><code>/tools/tool_a/*.py</code></td>
+<td>匹配</td>
+<td>不匹配</td>
+</tr>
+<tr>
+<td><code>/tools/tool_a/**/*.py</code></td>
+<td>匹配</td>
+<td>匹配</td>
+</tr>
+</tbody></table>
+<p>中间的 <code>/**/</code> 可以匹配零层或多层目录, 所以最后一条也能匹配直接放在 <code>tool_a/</code> 里的 <code>main.py</code>.</p>
+<h3 id="为什么有时只写一条目录豁免就够了"><a href="#为什么有时只写一条目录豁免就够了" class="headerlink" title="为什么有时只写一条目录豁免就够了?"></a>为什么有时只写一条目录豁免就够了?</h3><p>比较下面两种写法, 假设没有其他规则干扰.</p>
+<ol>
+<li><p>只忽略当前目录的直接子项.</p>
+ <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">/*</span><br><span class="line">!/tools/</span><br></pre></td></tr></table></figure>
+
+<p> <code>/*</code> 直接匹配 <code>tools/</code>, 匹配不到里面的 <code>tools/tool_a/</code>. 放行 <code>tools/</code> 后, Git 就能看到里面的文件.</p>
+</li>
+<li><p>忽略任意层级的文件和目录.</p>
+ <figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">*</span><br><span class="line">!/tools/</span><br></pre></td></tr></table></figure>
+
+<p> Git 可以进入 <code>tools/</code>, 但下一层的 <code>tool_a/</code> 仍会命中 <code>*</code>. 即使再放行 <code>tool_a/</code>, 里面的 <code>main.py</code> 也会命中 <code>*</code>.</p>
+</li>
+</ol>
+<p>这就解释了开头的例子为什么要连续写两条看起来很像的规则. <code>!/tools/tool_a/</code> 放行目录本身, <code>!/tools/tool_a/**</code> 放行目录里面的内容. <strong>父目录仍被忽略时, 只豁免里面的文件不会生效.</strong></p>
+<h2 id="规则顺序"><a href="#规则顺序" class="headerlink" title="规则顺序"></a>规则顺序</h2><p>我一开始把 <code>__pycache__/</code> 放在了前面.</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">*</span><br><span class="line">__pycache__/</span><br><span class="line">!/.gitignore</span><br><span class="line">!/tools/</span><br><span class="line">!/tools/tool_a/</span><br><span class="line">!/tools/tool_a/**</span><br></pre></td></tr></table></figure>
+
+<p>结果源码出现了, <code>.pyc</code> 文件也跟着出现了.</p>
+<p>原因是<strong>同一份 .gitignore 中, 对同一路径最后一条匹配的规则生效</strong>. 第 2 行先忽略了 <code>__pycache__/</code>, 第 6 行又把 <code>tool_a/</code> 下的所有内容都放行了, 其中就包括这个缓存目录.</p>
+<p>把 <code>__pycache__/</code> 移到最后即可. 如果还想忽略散落在缓存目录以外的字节码文件, 可以在末尾再加一行 <code>*.pyc</code>.</p>
+<p>另外, <code>#</code> 放在行首表示注释. 如果写成 <code>*.log # 日志</code>, Git 会把后面的空格和文字也当成匹配规则的一部分. 注释单独写一行即可.</p>
+<h2 id="怎么知道哪条规则生效了"><a href="#怎么知道哪条规则生效了" class="headerlink" title="怎么知道哪条规则生效了?"></a>怎么知道哪条规则生效了?</h2><h3 id="git-check-ignore"><a href="#git-check-ignore" class="headerlink" title="git check-ignore"></a>git check-ignore</h3><p>在包含 <code>workspace/</code> 的目录下执行下面的命令.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">git check-ignore -v --no-index \</span><br><span class="line">    workspace/tools/tool_a/main.py \</span><br><span class="line">    workspace/tools/tool_a/__pycache__/main.pyc \</span><br><span class="line">    workspace/tools/tool_b/main.py</span><br></pre></td></tr></table></figure>
+
+<p>使用文章开头的配置, 输出如下.</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br></pre></td><td class="code"><pre><span class="line">workspace/.gitignore:5:!/tools/tool_a/**    workspace/tools/tool_a/main.py</span><br><span class="line">workspace/.gitignore:6:__pycache__/         workspace/tools/tool_a/__pycache__/main.pyc</span><br><span class="line">workspace/.gitignore:1:*                    workspace/tools/tool_b/main.py</span><br></pre></td></tr></table></figure>
+
+<p><code>-v</code> 会显示规则所在的文件、行号、匹配规则和查询路径. <code>--no-index</code> 让 Git 在检查时暂时不考虑文件是否已经被跟踪.</p>
+<p>注意看输出里的 <code>!</code>. 第一行虽然有输出, 但命中的是第 5 行的豁免规则, 因此 <code>main.py</code> 可以被添加. 后两行命中的是忽略规则.</p>
+<h3 id="git-status"><a href="#git-status" class="headerlink" title="git status"></a>git status</h3><p>再看一下整个目录的实际状态. 假设这些文件都还没有执行过 <code>git add</code>.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git status --short --ignored -uall -- workspace/</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br></pre></td><td class="code"><pre><span class="line">?? workspace/.gitignore</span><br><span class="line">?? workspace/tools/tool_a/main.py</span><br><span class="line">?? workspace/tools/tool_a/utils/helpers.py</span><br><span class="line">!! workspace/reports/result.md</span><br><span class="line">!! workspace/tools/tool_a/__pycache__/main.pyc</span><br><span class="line">!! workspace/tools/tool_b/main.py</span><br></pre></td></tr></table></figure>
+
+<ul>
+<li><code>??</code> 表示文件尚未被跟踪, 可以正常添加.</li>
+<li><code>!!</code> 表示文件已被忽略.</li>
+</ul>
+<h3 id="已经写了忽略规则-为什么文件修改后仍然出现"><a href="#已经写了忽略规则-为什么文件修改后仍然出现" class="headerlink" title="已经写了忽略规则, 为什么文件修改后仍然出现?"></a>已经写了忽略规则, 为什么文件修改后仍然出现?</h3><p><code>.gitignore</code> 只影响尚未跟踪的文件. 可以先检查这个文件是否已经在 Git 索引里.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git ls-files -- workspace/reports/result.md</span><br></pre></td></tr></table></figure>
+
+<p>如果输出了文件路径, 说明 Git 已经在跟踪它. 确认以后只想在本地保留该文件, 并且忽略规则已经生效, 再执行下面的命令.</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">git <span class="built_in">rm</span> --cached -- workspace/reports/result.md</span><br></pre></td></tr></table></figure>
+
+<p>这条命令保留本地文件, 同时把文件从索引移除. 如果文件已经提交过, 下次提交会记录它从仓库中删除的变化, 历史提交中的内容仍然存在.</p>
+<h2 id="参考"><a href="#参考" class="headerlink" title="参考"></a>参考</h2><ul>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/gitignore#_pattern_format">Git 官方文档 · gitignore 匹配规则</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-check-ignore">Git 官方文档 · git check-ignore</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-status#_short_format">Git 官方文档 · git status 简短格式</a></li>
+<li><a target="_blank" rel="noopener" href="https://git-scm.com/docs/git-rm">Git 官方文档 · git rm</a></li>
+</ul>
+
+    </div>
+
+    
+    
+    
+
+    <footer class="post-footer">
+          
+
+<div class="post-copyright">
+<ul>
+  <li class="post-copyright-author">
+      <strong>本文作者： </strong>Qeuroal
+  </li>
+  <li class="post-copyright-link">
+      <strong>本文链接：</strong>
+      <a href="https://qeuroal.github.io/2019/11/09/75/" title="75. .gitignore 文件用法">https://qeuroal.github.io/2019/11/09/75/</a>
+  </li>
+  <li class="post-copyright-license">
+      <strong>版权声明： </strong>本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" rel="noopener" target="_blank"><i class="fab fa-fw fa-creative-commons"></i>BY-NC-SA</a> 许可协议。转载请注明出处！
+  </li>
+</ul>
+</div>
+
+          <div class="post-tags">
+              <a href="/tags/git/" rel="tag"><i class="fa fa-tag"></i> git</a>
+          </div>
+
+        
+
+          <div class="post-nav">
+            <div class="post-nav-item">
+                <a href="/2019/11/08/74/" rel="prev" title="74. Ubuntu Server安装">
+                  <i class="fa fa-angle-left"></i> 74. Ubuntu Server安装
+                </a>
+            </div>
+            <div class="post-nav-item">
+                <a href="/2019/11/10/76/" rel="next" title="76. Ubuntu Spyder 添加桌面快捷方式">
+                  76. Ubuntu Spyder 添加桌面快捷方式 <i class="fa fa-angle-right"></i>
+                </a>
+            </div>
+          </div>
+    </footer>
+  </article>
+</div>
+
+
+
+
+
+
+</div>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+
+  <div class="copyright">
+    &copy; 
+    <span itemprop="copyrightYear">2026</span>
+    <span class="with-love">
+      <i class="fa fa-heart"></i>
+    </span>
+    <span class="author" itemprop="copyrightHolder">Qeuroal</span>
+  </div>
+  <div class="powered-by">由 <a href="https://hexo.io/" rel="noopener" target="_blank">Hexo</a> & <a href="https://theme-next.js.org/pisces/" rel="noopener" target="_blank">NexT.Pisces</a> 强力驱动
+  </div>
+
+    </div>
+  </footer>
+
+  
+  <div class="toggle sidebar-toggle" role="button">
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+    <span class="toggle-line"></span>
+  </div>
+  <div class="sidebar-dimmer"></div>
+  <div class="back-to-top" role="button" aria-label="返回顶部">
+    <i class="fa fa-arrow-up fa-lg"></i>
+    <span>0%</span>
+  </div>
+  <div class="reading-progress-bar"></div>
+
+  <a href="https://github.com/Qeuroal" class="github-corner" title="在 GitHub 上关注我" aria-label="在 GitHub 上关注我" rel="noopener" target="_blank"><svg width="80" height="80" viewBox="0 0 250 250" aria-hidden="true"><path d="M0,0 L115,115 L130,115 L142,142 L250,250 L250,0 Z"></path><path d="M128.3,109.0 C113.8,99.7 119.0,89.6 119.0,89.6 C122.0,82.7 120.5,78.6 120.5,78.6 C119.2,72.0 123.4,76.3 123.4,76.3 C127.3,80.9 125.5,87.3 125.5,87.3 C122.9,97.6 130.6,101.9 134.4,103.2" fill="currentColor" style="transform-origin: 130px 106px;" class="octo-arm"></path><path d="M115.0,115.0 C114.9,115.1 118.7,116.5 119.8,115.4 L133.7,101.6 C136.9,99.2 139.9,98.4 142.2,98.6 C133.8,88.0 127.5,74.4 143.8,58.0 C148.5,53.4 154.0,51.2 159.7,51.0 C160.3,49.4 163.2,43.6 171.4,40.1 C171.4,40.1 176.1,42.5 178.8,56.2 C183.1,58.6 187.2,61.8 190.9,65.4 C194.5,69.0 197.7,73.2 200.1,77.6 C213.8,80.2 216.3,84.9 216.3,84.9 C212.7,93.1 206.9,96.0 205.4,96.6 C205.1,102.4 203.0,107.8 198.3,112.5 C181.9,128.9 168.3,122.5 157.7,114.1 C157.9,116.9 156.7,120.9 152.7,124.9 L141.0,136.5 C139.8,137.7 141.6,141.9 141.8,141.8 Z" fill="currentColor" class="octo-body"></path></svg></a>
+
+<noscript>
+  <div class="noscript-warning">Theme NexT works best with JavaScript enabled</div>
+</noscript>
+
+</body>
+</html>
